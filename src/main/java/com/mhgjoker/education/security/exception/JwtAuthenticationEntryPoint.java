@@ -20,7 +20,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         String path = request.getRequestURI();
         response.setHeader("Education-website-error-entry-point", "Authentication failed");
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
-        response.setContentType("application/json.charset=UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
 
         String jsonResponse =
                 String.format("{\"timestamp\":\"%s\",\"status\": %d,\"error\":\"%s\",\"message\":\"%s\",\"path\":\"%s\"}",

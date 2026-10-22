@@ -1,6 +1,7 @@
 package com.mhgjoker.education.system.service.impl;
 
 import com.mhgjoker.education.system.dto.request.option.OptionRequest;
+import com.mhgjoker.education.system.common.PageRequestUtils;
 import com.mhgjoker.education.system.dto.request.question.QuestionRequest;
 import com.mhgjoker.education.system.dto.request.question.SearchQuestionRequest;
 import com.mhgjoker.education.system.dto.response.grade.GradeResponse;
@@ -12,21 +13,25 @@ import com.mhgjoker.education.system.repository.GradeRepository;
 import com.mhgjoker.education.system.repository.QuestionRepository;
 import com.mhgjoker.education.system.repository.SubjectRepository;
 import com.mhgjoker.education.system.service.QuestionService;
+import com.mhgjoker.education.security.common.utils.CurrentUserUtils;
+import com.mhgjoker.education.system.repository.TeachingAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class QuestionServiceImpl implements QuestionService {
 
     private final QuestionRepository questionRepository;
@@ -34,15 +39,19 @@ public class QuestionServiceImpl implements QuestionService {
     private final GradeRepository gradeRepository;
     private final QuestionMapper questionMapper;
     private final MinioChannel minioChannel;
+    private final CurrentUserUtils currentUserUtils;
+    private final TeachingAssignmentRepository teachingAssignmentRepository;
 
     @Override
     public PaginatedResponse<QuestionResponse> list(SearchQuestionRequest request) {
-        Pageable pageable = PageRequest.of(request.pageNum, request.pageSize);
+        Pageable pageable = PageRequestUtils.of(request.pageNum, request.pageSize);
         String keyword = request.keyword;
         String level = request.level;
         Integer mark = request.mark;
         Long subjectId = request.subjectId;
-        var rs = questionRepository.search(keyword,subjectId,level,mark,pageable);
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        String createdBy = isTeacher(currentUser) ? currentUser.getEmail() : null;
+        var rs = questionRepository.search(keyword,subjectId,level,mark,createdBy,pageable);
 
         return new PaginatedResponse<>(
                 rs.getContent().stream().map(questionMapper::entityToResponse).toList(),
@@ -54,14 +63,13 @@ public class QuestionServiceImpl implements QuestionService {
 
     @Override
     public QuestionResponse detail(Long id) {
-        return questionMapper
-                .entityToResponse(questionRepository
-                        .findById(id).
-                        orElse(null)
-                );
+        QuestionEntity question = questionRepository.findById(id).orElse(null);
+        if (question != null) assertCanAccess(question);
+        return questionMapper.entityToResponse(question);
     }
 
     @Override
+    @Transactional
     public QuestionResponse saveOrUpdate(QuestionRequest request) {
         Long subjectId = request.getSubjectId();
         Long questionId = request.getId();
@@ -74,10 +82,15 @@ public class QuestionServiceImpl implements QuestionService {
         SubjectEntity subject = subjectRepository
                 .findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Khong tim thay mon hoc"));
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        if (isTeacher(currentUser) && !teachingAssignmentRepository
+                .existsByTeacher_User_IdAndSubject_Id(currentUser.getId(), subjectId)) {
+            throw new SecurityException("Bạn chưa được phân công giảng dạy môn học này");
+        }
 
-        GradeEntity grade = gradeRepository
-                .findById(request.getGradeId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy khối học"));
+//        GradeEntity grade = gradeRepository
+//                .findById(request.getGradeId())
+//                .orElseThrow(() -> new RuntimeException("Không tìm thấy khối học"));
 
 
         QuestionEntity question;
@@ -87,8 +100,9 @@ public class QuestionServiceImpl implements QuestionService {
             question = questionRepository
                     .findById(questionId)
                     .orElseThrow(() -> new RuntimeException("Khong tim thay cau hoi"));
+            assertCanAccess(question);
         }
-        String folder = subject.getSubjectName() + "/" + grade.getGradeName() + "/" + content;
+//        String folder = subject.getSubjectName() + "/" + grade.getGradeName() + "/" + content;
 
         question.setSubject(subject);
         question.setLevel(level);
@@ -132,21 +146,36 @@ public class QuestionServiceImpl implements QuestionService {
     }
 
     @Override
+    @Transactional
     public boolean deleteById(Long id) {
         boolean isDeleted = false;
         if (questionRepository.existsById(id)) {
+            assertCanAccess(questionRepository.findById(id).orElseThrow());
             questionRepository.deleteById(id);
             isDeleted = true;
         }
         return isDeleted;
     }
 
+    private boolean isTeacher(UserEntity user) {
+        return user != null && user.getRole() != null && "TEACHER".equals(user.getRole().getName());
+    }
+
+    private void assertCanAccess(QuestionEntity question) {
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        if (isTeacher(currentUser) && !Objects.equals(question.getCreatedBy(), currentUser.getEmail())) {
+            throw new SecurityException("Bạn chỉ được truy cập câu hỏi do mình đăng");
+        }
+    }
+
     @Override
+    @Transactional
     public List<QuestionResponse> saveMany(List<QuestionEntity> entities) {
         return questionRepository.saveAll(entities).stream().map(questionMapper::entityToResponse).toList();
     }
 
     @Override
+    @Transactional
     public List<QuestionResponse> updateMany(List<QuestionEntity> entities) {
         return questionRepository.saveAll(entities).stream().map(questionMapper::entityToResponse).toList();
     }

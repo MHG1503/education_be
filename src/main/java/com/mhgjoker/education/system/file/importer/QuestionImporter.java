@@ -9,10 +9,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -21,6 +25,7 @@ public class QuestionImporter {
 
     private final QuestionService questionService;
     private final SubjectService subjectService;
+    private final WordQuestionImporter wordQuestionImporter;
 
     public Map<String, Integer> importFile(String subjectName,String action, MultipartFile file) {
         int successCount = 0;
@@ -34,7 +39,15 @@ public class QuestionImporter {
             );
         }
         try {
-            List<QuestionEntity> records = questionImporter.importFile(file.getInputStream());
+            String filename = Objects.requireNonNullElse(file.getOriginalFilename(), "").toLowerCase();
+            List<QuestionEntity> records;
+            if (filename.endsWith(".docx")) {
+                records = wordQuestionImporter.read(file.getInputStream());
+            } else {
+                byte[] workbookBytes = file.getBytes();
+                String sheetName = findSubjectSheet(workbookBytes, subjectName);
+                records = questionImporter.importFile(new ByteArrayInputStream(workbookBytes), sheetName);
+            }
 
             //NOTE Gan du lieu cua mon hoc cho question
             var subject = subjectService.findBySubjectName(subjectName);
@@ -89,6 +102,26 @@ public class QuestionImporter {
 
     private QuestionImportFile getQuestionImporter(String action) {
           return new QuestionImportFile(action);
+    }
+
+    static String findSubjectSheet(byte[] workbookBytes, String subjectName) throws IOException {
+        String normalizedSubject = normalizeSheetName(subjectName);
+        try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(workbookBytes))) {
+            for (int index = 0; index < workbook.getNumberOfSheets(); index++) {
+                String sheetName = workbook.getSheetName(index);
+                if (normalizeSheetName(sheetName).equals(normalizedSubject)) return sheetName;
+            }
+        }
+        return null;
+    }
+
+    private static String normalizeSheetName(String value) {
+        if (value == null) return "";
+        String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
+        return decomposed.replaceAll("[^A-Za-z0-9]", "").toLowerCase();
     }
 
     private boolean validateRow(QuestionEntity question){

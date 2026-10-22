@@ -1,6 +1,5 @@
 package com.mhgjoker.education.system.dto.request.subject;
 
-import jakarta.persistence.Column;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 

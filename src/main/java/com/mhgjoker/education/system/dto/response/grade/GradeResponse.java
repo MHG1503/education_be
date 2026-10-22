@@ -19,6 +19,4 @@ public class GradeResponse {
     private String gradeName;
 
     private String educationLevelName;
-
-    private List<SubjectResponse> subjects;
 }

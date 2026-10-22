@@ -18,5 +18,6 @@ public interface QuestionMapper {
     @Mapping(source = "level", target = "level")
     @Mapping(source = "mark", target = "mark")
     @Mapping(source = "options", target = "options")
+    @Mapping(source = "createdBy", target = "createdBy")
     QuestionResponse entityToResponse(QuestionEntity entity);
 }

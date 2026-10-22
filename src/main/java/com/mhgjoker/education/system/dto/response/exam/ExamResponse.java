@@ -37,4 +37,8 @@ public class ExamResponse {
 
     private Set<QuestionResponse> questions;
 
+    private Long classId;
+
+    private String className;
+
 }

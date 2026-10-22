@@ -5,11 +5,13 @@ import com.mhgjoker.education.system.mapper.OptionMapper;
 import com.mhgjoker.education.system.service.OptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("api/options")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
 public class OptionController {
 
     private final OptionService optionService;

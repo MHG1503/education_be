@@ -26,4 +26,6 @@ public class QuestionResponse {
     private Integer mark;
 
     private Set<OptionResponse> options;
+
+    private String createdBy;
 }

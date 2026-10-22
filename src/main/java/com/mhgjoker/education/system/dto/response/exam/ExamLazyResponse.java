@@ -29,4 +29,8 @@ public class ExamLazyResponse {
     private String gradeName;
 
     private String subjectName;
+
+    private Long classId;
+
+    private String className;
 }

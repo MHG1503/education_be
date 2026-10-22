@@ -13,4 +13,6 @@ public interface UserService{
     UserResponse saveOrUpdate(UserEntity userEntity);
 
     boolean deleteById(Long id);
+
+    void changePassword(UserEntity user, String currentPassword, String newPassword);
 }

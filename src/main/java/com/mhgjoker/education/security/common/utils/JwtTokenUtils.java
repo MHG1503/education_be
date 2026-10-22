@@ -5,6 +5,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -15,16 +16,31 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.stereotype.Component;
+
 @Slf4j
+@Component
 public class JwtTokenUtils {
 
-    public static final byte[] API_SECRET_KEY = SecurityConstants.JWT_SECRET_KEY.getBytes(StandardCharsets.UTF_8);
-    public static final SecretKey secretKey = Keys.hmacShaKeyFor(API_SECRET_KEY);
+    private final SecretKey secretKey;
 
-    public static String createToken(UserDetails userDetails){
-        long expiration_time = SecurityConstants.EXPIRATION_REMEMBER;
+    public JwtTokenUtils(@Value("${security.jwt.secret}") String secret) {
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public String createAccessToken(UserDetails userDetails){
+        return createToken(userDetails, SecurityConstants.ACCESS_TOKEN_EXPIRATION_SECONDS,
+                SecurityConstants.ACCESS_TOKEN_TYPE);
+    }
+
+    public String createRefreshToken(UserDetails userDetails){
+        return createToken(userDetails, SecurityConstants.REFRESH_TOKEN_EXPIRATION_SECONDS,
+                SecurityConstants.REFRESH_TOKEN_TYPE);
+    }
+
+    private String createToken(UserDetails userDetails, long expirationSeconds, String tokenType){
         final Date createDate = new Date();
-        final Date expirationDate = new Date(createDate.getTime() + expiration_time * 1000);
+        final Date expirationDate = new Date(createDate.getTime() + expirationSeconds * 1000);
 
         return Jwts
                 .builder()
@@ -33,6 +49,7 @@ public class JwtTokenUtils {
                         userDetails
                                 .getAuthorities()
                                 .stream().map(GrantedAuthority::getAuthority).toList()))
+                .claim(SecurityConstants.TOKEN_TYPE_CLAIM, tokenType)
                 .setIssuer("education")
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(createDate)
@@ -40,26 +57,36 @@ public class JwtTokenUtils {
                 .compact();
     }
 
-    public static boolean isTokenValid(String token){
+    public boolean isTokenValid(String token){
         return !isTokenExpiration(token);
     }
 
-    private static boolean isTokenExpiration(String token){
+    public boolean isAccessToken(String token) {
+        return SecurityConstants.ACCESS_TOKEN_TYPE.equals(
+                extractAllClaims(token).get(SecurityConstants.TOKEN_TYPE_CLAIM, String.class));
+    }
+
+    public boolean isRefreshToken(String token) {
+        return SecurityConstants.REFRESH_TOKEN_TYPE.equals(
+                extractAllClaims(token).get(SecurityConstants.TOKEN_TYPE_CLAIM, String.class));
+    }
+
+    private boolean isTokenExpiration(String token){
         Date expirationDate = extractExpirationDate(token);
         return expirationDate.before(new Date());
     }
 
-    private static Date extractExpirationDate(String token){
+    private Date extractExpirationDate(String token){
         Claims claims = extractAllClaims(token);
         return claims.getExpiration();
     }
 
-    public static String extractUsername(String token){
+    public String extractUsername(String token){
         Claims claims = extractAllClaims(token);
         return claims.getSubject();
     }
 
-    private static Claims extractAllClaims(String token){
+    private Claims extractAllClaims(String token){
         return Jwts
                 .parserBuilder()
                 .setSigningKey(secretKey)
@@ -68,16 +95,15 @@ public class JwtTokenUtils {
                 .getBody();
     }
 
-    private static List<GrantedAuthority> getAuthorities(Claims claims){
+    private List<GrantedAuthority> getAuthorities(Claims claims){
         String role = (String) claims.get(SecurityConstants.ROLE_CLAIMS);
         return AuthorityUtils.commaSeparatedStringToAuthorityList(role);
     }
 
-    public static UsernamePasswordAuthenticationToken getAuthentication(String token, UserDetails userDetails){
+    public UsernamePasswordAuthenticationToken getAuthentication(String token, UserDetails userDetails){
         Claims claims = extractAllClaims(token);
         List<GrantedAuthority> authorities = getAuthorities(claims);
         String username = claims.getSubject();
-        log.info(authorities.toString());
         return new UsernamePasswordAuthenticationToken(userDetails,null,authorities
         );
     }

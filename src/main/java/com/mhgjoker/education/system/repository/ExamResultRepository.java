@@ -10,13 +10,20 @@ import org.springframework.stereotype.Repository;
 import com.cosium.spring.data.jpa.entity.graph.domain2.EntityGraph;
 import java.util.List;
 import java.util.Optional;
+import com.mhgjoker.education.system.entity.SubmissionStatus;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface ExamResultRepository extends JpaRepository<ExamResultEntity, Long> {
+    boolean existsByUserIdAndExamId(Long userId, Long examId);
     // Lấy tất cả lần làm bài của user
     Page<ExamResultEntity> findByUserId(@Param("userId") Long userId, Pageable pageable);
 
     Optional<ExamResultEntity> findById(Long id, EntityGraph entityGraph);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<ExamResultEntity> findTop10BySubmissionStatusOrderByFinishedAtAsc(SubmissionStatus status);
 
 
     @Query(value = """

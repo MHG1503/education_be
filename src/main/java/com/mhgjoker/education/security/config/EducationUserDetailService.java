@@ -18,7 +18,7 @@ public class EducationUserDetailService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         var user = userRepository
                 .findByEmail(username)
-                .orElseThrow(() -> new RuntimeException("Khong tim thay user"));
+                .orElseThrow(() -> new UsernameNotFoundException("Email hoặc mật khẩu không chính xác"));
 
         return new JwtUser(user);
     }

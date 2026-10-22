@@ -2,8 +2,6 @@ package com.mhgjoker.education.system.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.util.HashSet;
-import java.util.Set;
 
 @Getter
 @Setter
@@ -24,15 +22,4 @@ public class GradeEntity extends BaseEntity{
     @ManyToOne(cascade = {CascadeType.PERSIST})
     @JoinColumn(name = "education_level_id")
     private EducationLevelEntity educationLevel;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "grades_subjects",
-            joinColumns = @JoinColumn(name = "grade_id"),
-            inverseJoinColumns = @JoinColumn(name = "subject_id"))
-    private Set<SubjectEntity> subjects = new HashSet<>();
-
-    @PreRemove
-    private void removeAssociation(){
-        subjects.clear();
-    }
 }

@@ -15,10 +15,17 @@ public abstract class BaseImport<T, E> {
      */
 
     public List<E> importFile(InputStream file) throws Exception {
+        return importFile(file, null);
+    }
+
+    public List<E> importFile(InputStream file, String sheetName) throws Exception {
         BaseAnalyzerListener<T, E> listener = getListener();
-        EasyExcel.read(file, getClazz(), listener)
-                .sheet()
-                .doRead();
+        var reader = EasyExcel.read(file, getClazz(), listener);
+        if (sheetName == null || sheetName.isBlank()) {
+            reader.sheet().doRead();
+        } else {
+            reader.sheet(sheetName).doRead();
+        }
         return listener.getData();
     }
 }

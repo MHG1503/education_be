@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.LocalDateTime;
+import com.mhgjoker.education.system.entity.SubmissionStatus;
 
 @Getter
 @Setter
@@ -18,6 +19,8 @@ public class ExamResultLazyResponse {
 
     private UserResponse user;
 
+    private String studentCode;
+
     private ExamLazyResponse exam;
 
     private Double score;
@@ -25,4 +28,6 @@ public class ExamResultLazyResponse {
     private LocalDateTime startedAt;
 
     private LocalDateTime finishedAt;
+
+    private SubmissionStatus submissionStatus;
 }

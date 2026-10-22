@@ -19,6 +19,7 @@ public class ExamResultController {
     private final CurrentUserUtils currentUserUtils;
 
     @GetMapping("/list")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public ResponseEntity<?> list(@RequestParam(name = "pageNum", required = false, defaultValue = "0") Integer pageNum,
                                   @RequestParam(name = "pageSize",required = false, defaultValue = "5") Integer pageSize) {
         var rs = examResultService.list(pageNum, pageSize);
@@ -26,7 +27,7 @@ public class ExamResultController {
     }
 
     @GetMapping("/list_by_admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public ResponseEntity<?> listByAdminRoleAndUserId(@RequestParam("userId") Long userId,
                                                       @RequestParam(name = "pageNum",required = false, defaultValue = "0") Integer pageNum,
                                                       @RequestParam(name = "pageSize", required = false, defaultValue = "5") Integer pageSize) {
@@ -35,7 +36,7 @@ public class ExamResultController {
     }
 
     @GetMapping("/detail_by_admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public ResponseEntity<?> detail(@RequestParam("userId") Long userId,
                                     @RequestParam("examId") Long examId) {
         var rs = examResultService.detailByUserIdAndExamId(userId, examId);
@@ -43,6 +44,7 @@ public class ExamResultController {
     }
 
     @DeleteMapping("/delete")
+    @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
     public ResponseEntity<?> delete(@RequestParam("id") Long id) {
         var rs = examResultService.deleteById(id);
         if(!rs){

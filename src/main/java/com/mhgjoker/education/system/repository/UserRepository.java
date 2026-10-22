@@ -23,4 +23,21 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
                             @Param("username") String username,
                             @Param("email") String email,
                             Pageable pageable);
+
+    @Query("""
+        SELECT DISTINCT u FROM UserEntity u
+        JOIN StudentEntity s ON s.user.id = u.id
+        JOIN TeachingAssignmentEntity a ON a.schoolClass.id = s.schoolClass.id
+        WHERE a.teacher.user.id = :teacherUserId
+          AND (:id IS NULL OR u.id = :id)
+          AND (:fullname IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :fullname, '%')))
+          AND (:username IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :username, '%')))
+          AND (:email IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')))
+        """)
+    Page<UserEntity> searchStudentsVisibleForTeacher(@Param("teacherUserId") Long teacherUserId,
+                                                      @Param("id") Long id,
+                                                      @Param("fullname") String fullname,
+                                                      @Param("username") String username,
+                                                      @Param("email") String email,
+                                                      Pageable pageable);
 }

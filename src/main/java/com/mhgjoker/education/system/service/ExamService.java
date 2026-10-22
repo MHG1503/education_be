@@ -13,7 +13,11 @@ public interface ExamService{
 
     PaginatedResponse<ExamLazyResponse> list(Integer pageNum, Integer pageSize);
 
+    PaginatedResponse<ExamLazyResponse> listAvailable(Integer pageNum, Integer pageSize, Long subjectId, String keyword);
+
     ExamResponse detail(Long id);
+
+    ExamResponse detailAvailable(Long id);
 
     ExamResponse saveOrUpdate(ExamRequest request);
 

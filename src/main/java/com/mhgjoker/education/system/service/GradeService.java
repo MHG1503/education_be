@@ -14,7 +14,7 @@ public interface GradeService {
 
     boolean deleteById(Long id);
 
-    void assignSubject(Long gradeId, Long subjectId);
-
-    void removeSubject(Long gradeId, Long subjectId);
+//    void assignSubject(Long gradeId, Long subjectId);
+//
+//    void removeSubject(Long gradeId, Long subjectId);
 }

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class MinioProperties {
     private String minioUrl;
+    private String publicUrl;
     private String accessKey;
     private String secretKey;
 }

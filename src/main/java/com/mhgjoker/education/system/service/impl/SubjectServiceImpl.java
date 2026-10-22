@@ -34,7 +34,11 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     public SubjectResponse detail(Long id) {
-        return subjectMapper.entityToResponse(subjectRepository.findById(id).orElse(null));
+        var rs = subjectRepository.findById(id).orElse(null);
+        if (rs == null){
+            return null;
+        }
+        return subjectMapper.entityToResponse(rs);
     }
 
     @Override

@@ -5,7 +5,9 @@ import com.mhgjoker.education.system.entity.SubjectEntity;
 import com.mhgjoker.education.system.mapper.SubjectMapper;
 import com.mhgjoker.education.system.service.SubjectService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,16 +27,23 @@ public class SubjectController {
     @GetMapping("/detail")
     public ResponseEntity<?> detail(@RequestParam("id") Long id) {
         var rs = subjectService.detail(id);
-        return ResponseEntity.ok(rs);
+        if(rs != null){
+            return ResponseEntity.ok(rs);
+        }
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST.value())
+                .body(null);
     }
 
     @PostMapping("/save")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> save(@RequestBody SubjectRequest request) {
         var rs = subjectService.saveOrUpdate(request);
         return ResponseEntity.ok(rs);
     }
 
     @DeleteMapping("/delete")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@RequestParam("id") Long id) {
         var rs = subjectService.deleteById(id);
         if(!rs){

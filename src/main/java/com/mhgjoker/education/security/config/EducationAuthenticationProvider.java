@@ -3,6 +3,7 @@ package com.mhgjoker.education.security.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -27,9 +28,9 @@ public class EducationAuthenticationProvider implements AuthenticationProvider {
             if(userDetails.isEnabled()){
                 return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
             }
-            throw new RuntimeException("Vui long xac nhan tai khoan qua email!");
+            throw new DisabledException("Tài khoản chưa được kích hoạt");
         }else{
-            throw new BadCredentialsException("Mat khau sai!");
+            throw new BadCredentialsException("Email hoặc mật khẩu không chính xác");
 
         }
     }

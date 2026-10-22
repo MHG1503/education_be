@@ -19,6 +19,8 @@ public interface ExamMapper{
     @Mapping(source = "grade", target = "grade")
     @Mapping(source = "subject", target = "subject")
     @Mapping(source = "questions", target = "questions")
+    @Mapping(source = "schoolClass.id", target = "classId")
+    @Mapping(source = "schoolClass.name", target = "className")
     ExamResponse entityToResponse(ExamEntity exam);
 
     @Mapping(source = "id", target = "id")
@@ -30,5 +32,7 @@ public interface ExamMapper{
     @Mapping(source = "isPublished", target = "isPublished")
     @Mapping(source = "grade.gradeName", target = "gradeName")
     @Mapping(source = "subject.subjectName", target = "subjectName")
+    @Mapping(source = "schoolClass.id", target = "classId")
+    @Mapping(source = "schoolClass.name", target = "className")
     ExamLazyResponse entityToLazyResponse(ExamEntity exam);
 }

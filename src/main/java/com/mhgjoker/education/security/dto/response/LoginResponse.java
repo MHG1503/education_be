@@ -8,7 +8,10 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 public class LoginResponse {
+    private Long id;
     private String token;
+    private String refreshToken;
+    private Long expiresIn;
     private String username;
     private String role;
 }

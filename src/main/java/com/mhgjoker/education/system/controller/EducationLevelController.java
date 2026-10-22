@@ -4,11 +4,13 @@ import com.mhgjoker.education.system.entity.EducationLevelEntity;
 import com.mhgjoker.education.system.service.EducationLevelService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("api/education_level")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
 public class EducationLevelController {
 
     private final EducationLevelService educationLevelService;

@@ -99,37 +99,53 @@ public class QuestionImportFile extends BaseImport<QuestionImportFile.QuestionEx
             for (QuestionExcelDTO row : rows){
                 log.info("row Question: {}, content: {}, is_correct: {}",row.getQuestion(), row.getAnswers(), row.correctAnswer);
                 QuestionEntity question = new QuestionEntity();
-                question.setContent(row.question);
+                question.setContent(FormulaContentNormalizer.normalize(row.question));
 
                 if(StringUtils.hasText(row.getMark())) {
                     var mark = parseInt(row.getMark());
                     question.setMark(mark == 0 ? 1 : mark);
                 }
 
-                var correctAnswer = row.getCorrectAnswer();
+                Set<String> correctAnswers = parseCorrectAnswers(row.getCorrectAnswer());
 
                 Set<OptionEntity> optionEntities = new HashSet<>();
                 for(var answer : row.getAnswers().entrySet()){
                     OptionEntity option = new OptionEntity();
-                    option.setContent(answer.getValue());
+                    option.setContent(FormulaContentNormalizer.normalize(answer.getValue()));
                     option.setQuestion(question);
-                    option.setIsCorrect(answer.getKey().contains(correctAnswer));
+                    option.setIsCorrect(correctAnswers.contains(answer.getKey().replace("Answer ", "")));
                     optionEntities.add(option);
                 }
                 question.setOptions(optionEntities);
 
-                String level = switch (row.level.toLowerCase()) {
-                    case LevelConst.EASY -> LevelConst.EASY;
-                    case LevelConst.MEDIUM -> LevelConst.MEDIUM;
-                    case LevelConst.HARD -> LevelConst.HARD;
-                    default -> LevelConst.MEDIUM;
-                };
+                String level = normalizeLevel(row.level);
 
                 question.setLevel(level);
 
                 result.add(question);
             }
         }
+    }
+
+    static Set<String> parseCorrectAnswers(String value) {
+        if (!StringUtils.hasText(value)) return Set.of();
+        Set<String> answers = new HashSet<>();
+        for (String item : value.split("[,;\\s]+")) {
+            String normalized = item.trim().toUpperCase(Locale.ROOT);
+            if (normalized.matches("[A-Z]")) normalized = String.valueOf(normalized.charAt(0) - 'A' + 1);
+            if (normalized.matches("\\d+")) answers.add(normalized);
+        }
+        return answers;
+    }
+
+    static String normalizeLevel(String value) {
+        if (!StringUtils.hasText(value)) return LevelConst.MEDIUM;
+        return switch (value.trim().toLowerCase(Locale.ROOT)) {
+            case "easy", "dễ", "de" -> LevelConst.EASY;
+            case "hard", "khó", "kho" -> LevelConst.HARD;
+            case "medium", "trung bình", "trung binh" -> LevelConst.MEDIUM;
+            default -> LevelConst.MEDIUM;
+        };
     }
 
     // TODO chưa xong cái này
@@ -176,7 +192,7 @@ public class QuestionImportFile extends BaseImport<QuestionImportFile.QuestionEx
                 QuestionEntity question = new QuestionEntity();
 
                 if(StringUtils.hasText(row.question)){
-                    question.setContent(row.question);
+                    question.setContent(FormulaContentNormalizer.normalize(row.question));
                 }
 
                 if(StringUtils.hasText(row.getMark())) {
@@ -189,7 +205,7 @@ public class QuestionImportFile extends BaseImport<QuestionImportFile.QuestionEx
                 Set<OptionEntity> optionEntities = new HashSet<>();
                 for(var answer : row.getAnswers().entrySet()){
                     OptionEntity option = new OptionEntity();
-                    option.setContent(answer.getValue());
+                    option.setContent(FormulaContentNormalizer.normalize(answer.getValue()));
                     option.setQuestion(question);
                     option.setIsCorrect(answer.getKey().contains(correctAnswer));
                     optionEntities.add(option);

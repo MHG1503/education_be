@@ -8,17 +8,24 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import com.mhgjoker.education.system.config.properties.MinioProperties;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class MinioChannel {
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     private final MinioClient minioClient;
+    private final MinioProperties minioProperties;
     @SneakyThrows
     private void createBucket(final String name){
         final var found = minioClient.bucketExists(
@@ -134,10 +141,26 @@ public class MinioChannel {
     @SneakyThrows
     public String upload(@NotBlank final String bucket, @NonNull final String folder,@NonNull final MultipartFile file){
 
+        if (!bucket.matches("[a-z0-9][a-z0-9.-]{2,62}")
+                || !folder.matches("[A-Za-z0-9][A-Za-z0-9/_-]{0,127}")
+                || folder.contains("..")) {
+            throw new IllegalArgumentException("Đường dẫn lưu file không hợp lệ");
+        }
+        String contentType = file.getContentType();
+        if (file.isEmpty() || contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
+            throw new IllegalArgumentException("Định dạng file không được hỗ trợ");
+        }
+
         createBucket(bucket);
         log.info("Bucket: {}, name: {} ,file size: {}", bucket, file.getOriginalFilename() ,file.getSize());
 
-        final var fileName = file.getOriginalFilename();
+        String originalName = Objects.requireNonNullElse(file.getOriginalFilename(), "file");
+        String safeName = originalName.replace('\\', '/');
+        safeName = safeName.substring(safeName.lastIndexOf('/') + 1);
+        String extension = safeName.contains(".")
+                ? safeName.substring(safeName.lastIndexOf('.')).toLowerCase()
+                : "";
+        final var fileName = UUID.randomUUID() + extension;
         String objectName = folder + "/" + fileName;
 
         if (doesFileExist(bucket, objectName)) {
@@ -150,7 +173,7 @@ public class MinioChannel {
                     PutObjectArgs.builder()
                             .bucket(bucket)
                             .object(objectName)
-                            .contentType(Objects.isNull(file.getContentType()) ? "image/png; image/jpg;" : file.getContentType())
+                            .contentType(contentType)
                             .stream(file.getInputStream(), file.getSize(), -1)
                             .build()
             );
@@ -158,15 +181,8 @@ public class MinioChannel {
             log.error("Error saving file \n {} ", ex.getMessage());
             throw new RuntimeException("Khong the upload file");
         }
-        String url = minioClient.getPresignedObjectUrl(
-                GetPresignedObjectUrlArgs.builder()
-                        .method(io.minio.http.Method.GET)
-                        .bucket(bucket)
-                        .object(objectName)
-                        .build()
-        );
-
-        return url.substring(0, url.indexOf('?'));
+        String publicUrl = minioProperties.getPublicUrl().replaceAll("/+$", "");
+        return publicUrl + "/" + bucket + "/" + objectName;
     }
 
     @SneakyThrows

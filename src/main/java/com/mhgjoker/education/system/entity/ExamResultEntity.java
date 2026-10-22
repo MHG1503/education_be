@@ -50,4 +50,15 @@ public class ExamResultEntity {
 
     @Column(name = "finished_at")
     private LocalDateTime finishedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "submission_status", length = 20)
+    private SubmissionStatus submissionStatus;
+
+    @Lob
+    @Column(name = "submission_payload", columnDefinition = "LONGTEXT")
+    private String submissionPayload;
+
+    @Column(name = "failure_reason", length = 500)
+    private String failureReason;
 }

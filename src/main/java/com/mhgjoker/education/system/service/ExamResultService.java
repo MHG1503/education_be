@@ -6,6 +6,7 @@ import com.mhgjoker.education.system.dto.response.exam_result.ExamResultResponse
 import com.mhgjoker.education.system.entity.ExamResultEntity;
 import com.mhgjoker.education.system.entity.PaginatedResponse;
 import com.mhgjoker.education.system.entity.UserEntity;
+import com.mhgjoker.education.system.dto.response.exam_result.SubmissionReceipt;
 
 public interface ExamResultService{
 
@@ -19,7 +20,9 @@ public interface ExamResultService{
 
     boolean deleteById(Long id);
 
-    void submitExam(UserEntity user, ExamResultRequest request);
+    SubmissionReceipt submitExam(UserEntity user, ExamResultRequest request);
+
+    SubmissionReceipt getSubmissionStatus(Long userId, Long submissionId);
 
     ExamResultResponse detailByUserIdAndExamId(Long userId, Long examId);
 }

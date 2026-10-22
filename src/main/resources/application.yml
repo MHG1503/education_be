@@ -3,26 +3,63 @@ spring:
     name: education
 
   datasource:
-    url: jdbc:mysql://localhost:3306/education
-    username: root
-    password: 1503
+    url: ${DB_URL:jdbc:mysql://localhost:3306/education}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:1503}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:30}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+      validation-timeout: ${DB_VALIDATION_TIMEOUT_MS:1000}
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:600000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1800000}
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    show-sql: ${JPA_SHOW_SQL:false}
     database-platform: org.hibernate.dialect.MySQLDialect
+    properties:
+      hibernate:
+        default_batch_fetch_size: ${JPA_BATCH_FETCH_SIZE:50}
   servlet:
     multipart:
-      max-file-size: 2040MB
-      max-request-size: 2040MB
+      max-file-size: ${MAX_FILE_SIZE:10MB}
+      max-request-size: ${MAX_REQUEST_SIZE:10MB}
+
+security:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080,https://*.trycloudflare.com}
+  jwt:
+    secret: ${JWT_SECRET:7f9c2d5b4e81a6f30cb98d71ef42563aa19e84d2c7b50f6d38a1ce9475b2fd60}
 
 integration:
   minio:
-    access-key: admin
-    secret-key: admin@2024
-    minio-url: http://localhost:9000
+    access-key: ${MINIO_ACCESS_KEY}
+    secret-key: ${MINIO_SECRET_KEY}
+    minio-url: ${MINIO_URL:http://localhost:9000}
+    public-url: ${MINIO_PUBLIC_URL:${MINIO_URL:http://localhost:9000}}
+
+submission:
+  queue:
+    enabled: ${SUBMISSION_QUEUE_ENABLED:true}
+    poll-delay-ms: ${SUBMISSION_QUEUE_POLL_DELAY_MS:250}
+
+demo-data:
+  enabled: ${DEMO_DATA_ENABLED:false}
 
 server:
-  port: 7000
-
+  port: ${SERVER_PORT:8000}
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+  tomcat:
+    threads:
+      max: ${SERVER_MAX_THREADS:250}
+      min-spare: ${SERVER_MIN_SPARE_THREADS:20}
+    accept-count: ${SERVER_ACCEPT_COUNT:200}
+    max-connections: ${SERVER_MAX_CONNECTIONS:1000}
+    connection-timeout: ${SERVER_CONNECTION_TIMEOUT:10s}
+    keep-alive-timeout: ${SERVER_KEEP_ALIVE_TIMEOUT:20s}
+    max-keep-alive-requests: ${SERVER_MAX_KEEP_ALIVE_REQUESTS:200}

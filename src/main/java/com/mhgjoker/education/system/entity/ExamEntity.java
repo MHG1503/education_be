@@ -18,6 +18,7 @@ import java.util.Set;
         @NamedEntityGraph(name = "exam_with_grade_subject_questions",attributeNodes = {
                 @NamedAttributeNode("grade"),
                 @NamedAttributeNode("subject"),
+                @NamedAttributeNode("schoolClass"),
                 @NamedAttributeNode("questions")
         })
 })
@@ -55,6 +56,10 @@ public class ExamEntity extends BaseEntity{
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "subject_id")
     private SubjectEntity subject;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_id")
+    private SchoolClassEntity schoolClass;
 
     @OneToMany(fetch = FetchType.LAZY,mappedBy = "exam")
     private List<ExamResultEntity> examResults;

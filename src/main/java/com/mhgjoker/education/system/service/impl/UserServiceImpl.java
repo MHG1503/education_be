@@ -10,7 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.mhgjoker.education.security.common.utils.CurrentUserUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +21,8 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final CurrentUserUtils currentUserUtils;
 
     @Override
     public PaginatedResponse<UserResponse> list(Long id, String fullname, String username, String email, Integer pageNum, Integer pageSize) {
@@ -32,7 +37,12 @@ public class UserServiceImpl implements UserService {
             email = null;
         }
 
-        var rs = userRepository.search(id, fullname, username, email, pageable);
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        boolean teacher = currentUser != null && currentUser.getRole() != null
+                && "TEACHER".equals(currentUser.getRole().getName());
+        var rs = teacher
+                ? userRepository.searchStudentsVisibleForTeacher(currentUser.getId(), id, fullname, username, email, pageable)
+                : userRepository.search(id, fullname, username, email, pageable);
 
         return new PaginatedResponse<>(
                 rs.getContent().stream().map(userMapper::entityToResponse).toList(),
@@ -60,5 +70,18 @@ public class UserServiceImpl implements UserService {
             isDeleted = true;
         }
         return isDeleted;
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(UserEntity user, String currentPassword, String newPassword) {
+        if (user == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 }

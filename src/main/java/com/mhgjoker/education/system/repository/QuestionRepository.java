@@ -24,11 +24,13 @@ public interface QuestionRepository extends JpaRepository<QuestionEntity,Long> {
             AND (:subjectId IS NULL OR subject_id = :subjectId)
             AND (:level IS NULL OR level = :level)
             AND (:mark IS NULL OR mark = :mark)
+            AND (:createdBy IS NULL OR created_by = :createdBy)
             """,
             nativeQuery = true)
     Page<QuestionEntity> search(@Param("keyword") String keyword,
                                         @Param("subjectId") Long subjectId,
                                         @Param("level") String level,
                                         @Param("mark") Integer mark,
+                                        @Param("createdBy") String createdBy,
                                         Pageable pageable);
 }

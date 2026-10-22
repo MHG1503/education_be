@@ -39,6 +39,7 @@ public class JwtUser implements UserDetails {
         this.id = user.getId();
         this.fullname = user.getFullname();
         this.email = user.getEmail();
+        this.username = user.getUsername();
         this.password = user.getPassword();
         this.enabled = user.getEnabled();
         this.authorities = populateRoles(user.getRole());

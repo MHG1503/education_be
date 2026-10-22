@@ -14,5 +14,7 @@ public interface SubjectMapper {
     @Mapping(source = "id", target = "id")
     @Mapping(source = "subjectName", target = "subjectName")
     @Mapping(source = "imageUrl", target = "imageUrl")
+    @Mapping(source = "createdAt", target = "createdAt")
+    @Mapping(source = "updatedAt",target = "updatedAt")
     SubjectResponse entityToResponse(SubjectEntity subject);
 }

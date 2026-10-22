@@ -82,32 +82,32 @@ public class GradeServiceImpl implements GradeService {
         return isDeleted;
     }
 
-    @Override
-    public void assignSubject(Long gradeId, Long subjectId) {
-        var grade = gradeRepository.findById(gradeId).orElse(null);
-        var subject = subjectRepository.findById(subjectId).orElse(null);
-
-        if(grade == null || subject == null){
-            throw new RuntimeException("Thieu thong tin dau vao cua grade hoac subject");
-        }
-
-        if(grade.getSubjects() == null){
-            grade.setSubjects(new HashSet<>());
-        }
-        grade.getSubjects().add(subject);
-        gradeRepository.save(grade);
-    }
-
-    @Override
-    public void removeSubject(Long gradeId, Long subjectId) {
-        var grade = gradeRepository.findById(gradeId).orElse(null);
-        var subject = subjectRepository.findById(subjectId).orElse(null);
-
-        if(grade == null || subject == null){
-            throw new RuntimeException("Khong tim thay du lieu");
-        }
-
-        grade.getSubjects().removeIf(sub -> sub.getId().equals(subject.getId()));
-        gradeRepository.save(grade);
-    }
+//    @Override
+//    public void assignSubject(Long gradeId, Long subjectId) {
+//        var grade = gradeRepository.findById(gradeId).orElse(null);
+//        var subject = subjectRepository.findById(subjectId).orElse(null);
+//
+//        if(grade == null || subject == null){
+//            throw new RuntimeException("Thieu thong tin dau vao cua grade hoac subject");
+//        }
+//
+//        if(grade.getSubjects() == null){
+//            grade.setSubjects(new HashSet<>());
+//        }
+//        grade.getSubjects().add(subject);
+//        gradeRepository.save(grade);
+//    }
+//
+//    @Override
+//    public void removeSubject(Long gradeId, Long subjectId) {
+//        var grade = gradeRepository.findById(gradeId).orElse(null);
+//        var subject = subjectRepository.findById(subjectId).orElse(null);
+//
+//        if(grade == null || subject == null){
+//            throw new RuntimeException("Khong tim thay du lieu");
+//        }
+//
+//        grade.getSubjects().removeIf(sub -> sub.getId().equals(subject.getId()));
+//        gradeRepository.save(grade);
+//    }
 }
