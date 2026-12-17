@@ -11,18 +11,23 @@ import com.mhgjoker.education.security.dto.response.RegisterResponse;
 import com.mhgjoker.education.security.model.JwtUser;
 import com.mhgjoker.education.system.entity.*;
 import com.mhgjoker.education.system.repository.*;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Optional;
 
 @Service
@@ -38,6 +43,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtils jwtTokenUtils;
 
+    @Transactional
     public RegisterResponse studentRegister(StudentRegisterRequest request){
         RoleEntity role = roleRepository
                 .findByName("STUDENT")
@@ -66,8 +72,7 @@ public class AuthService {
                     .build();
 
             var savedUser = userRepository.save(user);
-            LocalDate dob = request.dob() == null || request.dob().isBlank() ? null
-                    : LocalDate.parse(request.dob(), DateTimeFormatter.ofPattern("dd-MM-yyyy"));
+            LocalDate dob = parseDob(request.dob());
             int enrollmentYear = dob == null ? LocalDate.now().getYear() : dob.getYear();
             String code = "HS" + enrollmentYear + String.format("%06d", savedUser.getId());
             StudentEntity studentEntity = StudentEntity
@@ -94,6 +99,7 @@ public class AuthService {
         }
     }
 
+    @Transactional
     public RegisterResponse teacherRegister(TeacherRegisterRequest request){
         RoleEntity role = roleRepository
                 .findByName("TEACHER")
@@ -141,6 +147,15 @@ public class AuthService {
         }
     }
 
+    private LocalDate parseDob(String dob) {
+        if (dob == null || dob.isBlank()) return null;
+        try {
+            return LocalDate.parse(dob, DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT));
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Ngày sinh không hợp lệ, hãy nhập dạng 31-12-2010");
+        }
+    }
+
     public LoginResponse login(LoginRequest loginRequest){
         UsernamePasswordAuthenticationToken authenticationToken =
                 UsernamePasswordAuthenticationToken.unauthenticated(loginRequest.username(),loginRequest.password());
@@ -166,13 +181,17 @@ public class AuthService {
 
     public LoginResponse refresh(RefreshTokenRequest request) {
         String refreshToken = request.refreshToken();
-        if (!jwtTokenUtils.isTokenValid(refreshToken) || !jwtTokenUtils.isRefreshToken(refreshToken)) {
-            throw new RuntimeException("Refresh token khong hop le");
+        try {
+            if (!jwtTokenUtils.isTokenValid(refreshToken) || !jwtTokenUtils.isRefreshToken(refreshToken)) {
+                throw new BadCredentialsException("Refresh token khong hop le");
+            }
+        } catch (JwtException | IllegalArgumentException ex) { // hỏng hoặc hết hạn: thư viện JWT ném lỗi ngay khi đọc
+            throw new BadCredentialsException("Refresh token khong hop le");
         }
 
         String email = jwtTokenUtils.extractUsername(refreshToken);
         JwtUser user = new JwtUser(userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Khong tim thay user")));
+                .orElseThrow(() -> new BadCredentialsException("Khong tim thay user")));
         String accessToken = jwtTokenUtils.createAccessToken(user);
         String rotatedRefreshToken = jwtTokenUtils.createRefreshToken(user);
         String role = user.getAuthorities().stream()

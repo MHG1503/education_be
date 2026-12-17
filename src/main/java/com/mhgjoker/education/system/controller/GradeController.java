@@ -32,6 +32,7 @@ public class GradeController {
     }
 
     @PostMapping("/save")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> save(@RequestBody GradeRequest request){
         var rs = gradeService.saveOrUpdate(request);
 
@@ -65,6 +66,7 @@ public class GradeController {
 //    }
 
     @DeleteMapping("/delete")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> remove(@RequestParam("id") Long id){
         var rs = gradeService.deleteById(id);
         if(rs){

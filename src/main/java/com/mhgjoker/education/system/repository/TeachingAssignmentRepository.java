@@ -35,6 +35,8 @@ public interface TeachingAssignmentRepository extends JpaRepository<TeachingAssi
     @EntityGraph(attributePaths = {"teacher", "subject", "schoolClass"})
     List<TeachingAssignmentEntity> findAllByTeacher_User_Id(Long userId);
 
+    boolean existsByTeacher_Id(Long teacherId);
+
     List<TeachingAssignmentEntity> findAllByTeacher_Id(Long teacherId);
 
     List<TeachingAssignmentEntity> findAllBySchoolClass_Id(Long classId);

@@ -4,6 +4,7 @@ import com.mhgjoker.education.system.entity.QuestionEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,6 +16,11 @@ import java.util.Set;
 
 @Repository
 public interface QuestionRepository extends JpaRepository<QuestionEntity,Long> {
+
+    /** Quyền sở hữu gắn theo email, nên đổi email giáo viên phải chuyển cả người tạo. */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE QuestionEntity qe SET qe.createdBy = :newEmail WHERE qe.createdBy = :oldEmail")
+    void changeOwner(@Param("oldEmail") String oldEmail, @Param("newEmail") String newEmail);
 
     @Query("SELECT qe FROM QuestionEntity qe WHERE qe.id IN :ids")
     List<QuestionEntity> findByIds(@Param("ids") List<Long> ids);

@@ -115,7 +115,7 @@ public class ExamResultServiceImpl implements ExamResultService {
 
     @Override
     public PaginatedResponse<ExamResultLazyResponse> list(Integer pageNum, Integer pageSize) {
-        Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
+        Pageable pageable = PageRequestUtils.newestFirst(pageNum, pageSize);
         UserEntity teacher = currentTeacher();
         var rs = teacher == null ? examResultRepository.findAll(pageable)
                 : examResultRepository.findVisibleForTeacher(teacher.getId(), teacher.getEmail(), null, pageable);
@@ -130,7 +130,7 @@ public class ExamResultServiceImpl implements ExamResultService {
 
     @Override
     public PaginatedResponse<ExamResultLazyResponse> listByUserId(Long userId, Integer pageNum, Integer pageSize) {
-        Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
+        Pageable pageable = PageRequestUtils.newestFirst(pageNum, pageSize);
         UserEntity teacher = currentTeacher();
         var rs = teacher == null ? examResultRepository.findByUserId(userId, pageable)
                 : examResultRepository.findVisibleForTeacher(teacher.getId(), teacher.getEmail(), userId, pageable);

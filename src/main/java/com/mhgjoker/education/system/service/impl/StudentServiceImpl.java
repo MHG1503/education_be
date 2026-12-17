@@ -18,20 +18,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
 public class StudentServiceImpl implements StudentService {
 
     private static final DateTimeFormatter DOB_FORMATTER =
-            DateTimeFormatter.ofPattern("dd-MM-yyyy");
+            DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final CurrentUserUtils currentUserUtils;
-    private final com.mhgjoker.education.system.repository.TeachingAssignmentRepository teachingAssignmentRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -68,6 +70,7 @@ public class StudentServiceImpl implements StudentService {
         StudentEntity student = studentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy học sinh"));
 
+        requireClassAccess(student.getSchoolClass() == null ? null : student.getSchoolClass().getId());
         return toResponse(student);
     }
 
@@ -96,7 +99,7 @@ public class StudentServiceImpl implements StudentService {
         boolean admin = isAdmin(currentUser);
         Long currentClassId = student.getSchoolClass() == null ? null : student.getSchoolClass().getId();
         if (!admin && currentClassId != null
-                && !teachingAssignmentRepository.existsByTeacher_User_IdAndSchoolClass_Id(currentUser.getId(), currentClassId)) {
+                && !schoolClassRepository.isVisibleForTeacher(currentUser.getId(), currentClassId)) {
             throw new IllegalArgumentException("Học sinh đã thuộc một lớp khác");
         }
         return toResponse(student);
@@ -137,6 +140,7 @@ public class StudentServiceImpl implements StudentService {
             student = studentRepository.findById(request.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy học sinh"));
 
+            requireAssignableStudent(student, request.getClassId());
             student.setSchoolClass(schoolClass);
             student.setFullName(request.getFullName());
             student.setGender(request.getGender());
@@ -203,6 +207,9 @@ public class StudentServiceImpl implements StudentService {
         requireClassAccess(request.getClassId());
         StudentEntity student = studentRepository
                 .findBySchoolClassIdAndStudentId(request.getClassId(),request.getStudentId());
+        if (student == null) {
+            throw new NoSuchElementException("Học sinh không còn trong lớp này");
+        }
         student.setSchoolClass(null);
 
         studentRepository.save(student);
@@ -247,7 +254,11 @@ public class StudentServiceImpl implements StudentService {
             return null;
         }
 
-        return LocalDate.parse(dob, DOB_FORMATTER);
+        try {
+            return LocalDate.parse(dob, DOB_FORMATTER);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Ngày sinh không hợp lệ, hãy nhập dạng 31-12-2010");
+        }
     }
 
     private String normalizeKeyword(String keyword) {
@@ -262,7 +273,7 @@ public class StudentServiceImpl implements StudentService {
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         if (currentUser == null || currentUser.getRole() == null) throw new SecurityException("Không xác định được người dùng");
         if (isAdmin(currentUser)) return;
-        if (classId == null || !teachingAssignmentRepository.existsByTeacher_User_IdAndSchoolClass_Id(currentUser.getId(), classId)) {
+        if (classId == null || !schoolClassRepository.isVisibleForTeacher(currentUser.getId(), classId)) {
             throw new SecurityException("Bạn không được phân công quản lý lớp này");
         }
     }

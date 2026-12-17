@@ -54,9 +54,11 @@ public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
     );
 
     @Query("""
-        SELECT DISTINCT s FROM StudentEntity s
-        JOIN TeachingAssignmentEntity a ON a.schoolClass.id = s.schoolClass.id
-        WHERE a.teacher.user.id = :userId
+        SELECT s FROM StudentEntity s
+        WHERE s.schoolClass.id IN (
+                SELECT c.id FROM SchoolClassEntity c LEFT JOIN c.homeroomTeacher h
+                WHERE """ + SchoolClassRepository.TEACHER_SCOPE + """
+              )
           AND (:classId IS NULL OR s.schoolClass.id = :classId)
           AND (:keyword IS NULL OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                OR LOWER(s.code) LIKE LOWER(CONCAT('%', :keyword, '%')))

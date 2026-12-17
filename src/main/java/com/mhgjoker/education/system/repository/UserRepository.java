@@ -27,10 +27,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
                             Pageable pageable);
 
     @Query("""
-        SELECT DISTINCT u FROM UserEntity u
+        SELECT u FROM UserEntity u
         JOIN StudentEntity s ON s.user.id = u.id
-        JOIN TeachingAssignmentEntity a ON a.schoolClass.id = s.schoolClass.id
-        WHERE a.teacher.user.id = :teacherUserId
+        WHERE s.schoolClass.id IN (
+                SELECT c.id FROM SchoolClassEntity c LEFT JOIN c.homeroomTeacher h
+                WHERE """ + SchoolClassRepository.TEACHER_SCOPE + """
+              )
           AND (:id IS NULL OR u.id = :id)
           AND (:fullname IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :fullname, '%')))
           AND (:username IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :username, '%')))
@@ -38,7 +40,7 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
           AND (:keyword IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
           AND (:role IS NULL OR u.role.name = :role)
         """)
-    Page<UserEntity> searchStudentsVisibleForTeacher(@Param("teacherUserId") Long teacherUserId,
+    Page<UserEntity> searchStudentsVisibleForTeacher(@Param("userId") Long teacherUserId,
                                                       @Param("id") Long id,
                                                       @Param("fullname") String fullname,
                                                       @Param("username") String username,

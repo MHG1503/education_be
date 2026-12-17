@@ -28,12 +28,14 @@ public class EducationLevelController {
     }
 
     @PostMapping("/save")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> save(@RequestBody EducationLevelEntity entity) {
         var rs = educationLevelService.saveOrUpdate(entity);
         return ResponseEntity.ok(rs);
     }
 
     @DeleteMapping("/delete")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@RequestParam("id") Long id) {
         var rs = educationLevelService.deleteById(id);
         if(!rs){

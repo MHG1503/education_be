@@ -67,6 +67,11 @@ public class SchoolClassServiceImpl implements SchoolClassService {
                 .findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy chi tiết"));
 
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        if (currentUser != null && currentUser.getRole() != null && "TEACHER".equals(currentUser.getRole().getName())
+                && !repository.isVisibleForTeacher(currentUser.getId(), id)) {
+            throw new SecurityException("Bạn không chủ nhiệm hoặc dạy lớp này");
+        }
         return mapper.entityToResponse(detail, studentRepository.countBySchoolClass_Id(id));
     }
 

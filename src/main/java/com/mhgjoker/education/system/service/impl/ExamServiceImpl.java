@@ -9,6 +9,7 @@ import com.mhgjoker.education.system.dto.response.exam.ExamResponse;
 import com.mhgjoker.education.system.entity.*;
 import com.mhgjoker.education.system.mapper.ExamMapper;
 import com.mhgjoker.education.system.repository.ExamRepository;
+import com.mhgjoker.education.system.repository.ExamResultRepository;
 import com.mhgjoker.education.system.repository.GradeRepository;
 import com.mhgjoker.education.system.repository.QuestionRepository;
 import com.mhgjoker.education.system.repository.SubjectRepository;
@@ -36,6 +37,7 @@ import java.util.Set;
 public class ExamServiceImpl implements ExamService {
 
     private final ExamRepository examRepository;
+    private final ExamResultRepository examResultRepository;
     private final QuestionRepository questionRepository;
     private final GradeRepository gradeRepository;
     private final SubjectRepository subjectRepository;
@@ -172,7 +174,7 @@ public class ExamServiceImpl implements ExamService {
 
 
         List<QuestionEntity> questions = questionRepository
-                .findByIds(questionIds.stream().toList());
+                .findByIds(questionIds == null ? List.of() : questionIds.stream().toList());
 
         ExamEntity exam;
         if(request.getId() != null){
@@ -222,6 +224,9 @@ public class ExamServiceImpl implements ExamService {
         ExamEntity exam = examRepository.findById(id).orElse(null);
         if (exam != null) {
             assertTeacherOwns(exam, "xóa");
+            if (examResultRepository.existsByExamId(id)) {
+                throw new IllegalStateException("Đề đã có học sinh nộp bài nên không thể xóa. Hãy ẩn đề thay vì xóa");
+            }
             examRepository.deleteById(id);
             isDeleted = true;
         }

@@ -46,7 +46,7 @@ public class QuestionServiceImpl implements QuestionService {
 
     @Override
     public PaginatedResponse<QuestionResponse> list(SearchQuestionRequest request) {
-        Pageable pageable = PageRequestUtils.of(request.pageNum, request.pageSize);
+        Pageable pageable = PageRequestUtils.newestFirst(request.pageNum, request.pageSize);
         String keyword = request.keyword;
         String level = request.level;
         Integer mark = request.mark;

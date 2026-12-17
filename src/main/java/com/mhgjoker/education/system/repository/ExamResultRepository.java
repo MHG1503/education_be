@@ -18,6 +18,8 @@ import jakarta.persistence.LockModeType;
 public interface ExamResultRepository extends JpaRepository<ExamResultEntity, Long> {
     boolean existsByUserIdAndExamId(Long userId, Long examId);
 
+    boolean existsByExamId(Long examId);
+
     /** Giáo viên chỉ thấy kết quả của đề do mình tạo hoặc của môn/lớp đang được phân công. */
     String TEACHER_SCOPE = """
             (e.createdBy = :teacherEmail OR EXISTS (
