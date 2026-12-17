@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Getter
@@ -28,5 +30,7 @@ public class QuestionRequest {
 
     private String imageUrl;
 
+    // Giữ đúng thứ tự phương án người soạn gửi lên.
+    @JsonDeserialize(as = LinkedHashSet.class)
     private Set<OptionRequest> options;
 }

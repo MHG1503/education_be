@@ -20,7 +20,7 @@ public class SchoolClassMapper {
                 .build();
     }
 
-    public SchoolClassResponse entityToResponse(SchoolClassEntity entity) {
+    public SchoolClassResponse entityToResponse(SchoolClassEntity entity, long studentCount) {
         if (entity == null) {
             return null;
         }
@@ -35,7 +35,8 @@ public class SchoolClassMapper {
                 grade != null ? grade.getGradeName() : null,
                 grade != null ? grade.getId() : null,
                 teacher != null ? teacher.getId() : null,
-                teacher != null ? teacher.getFullName() : null
+                teacher != null ? teacher.getFullName() : null,
+                studentCount
         );
     }
 }

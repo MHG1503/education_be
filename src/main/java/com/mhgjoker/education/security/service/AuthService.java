@@ -49,16 +49,17 @@ public class AuthService {
         if(userOptional.isPresent()){
             user = userOptional.get();
             if(user.getUsername().equals(request.username())){
-                throw new RuntimeException("Da ton tai username");
+                throw new IllegalStateException("Email và tên đăng nhập đã được sử dụng");
             }
 
-            throw new RuntimeException("Da ton tai email");
+            throw new IllegalStateException("Email đã được sử dụng");
         }else{
             user = UserEntity
                     .builder()
                     .email(request.email())
                     .password(passwordEncoder.encode(request.password()))
                     .username(request.username())
+                    .fullname(request.fullName())
                     .image(null)
                     .role(role)
                     .enabled(true)
@@ -104,19 +105,20 @@ public class AuthService {
         if(userOptional.isPresent()){
             user = userOptional.get();
             if(user.getUsername().equals(request.username())){
-                throw new RuntimeException("Da ton tai username");
+                throw new IllegalStateException("Email và tên đăng nhập đã được sử dụng");
             }
 
-            throw new RuntimeException("Da ton tai email");
+            throw new IllegalStateException("Email đã được sử dụng");
         }else{
             user = UserEntity
                     .builder()
                     .email(request.email())
                     .password(passwordEncoder.encode(request.password()))
                     .username(request.username())
+                    .fullname(request.fullName())
                     .image(null)
                     .role(role)
-                    .enabled(false)
+                    .enabled(true)
                     .build();
 
             var savedUser = userRepository.save(user);

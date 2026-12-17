@@ -1,7 +1,9 @@
 package com.mhgjoker.education.system.repository;
 
 import com.mhgjoker.education.system.entity.TeachingAssignmentEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,13 @@ public interface TeachingAssignmentRepository extends JpaRepository<TeachingAssi
             Long subjectId,
             Long classId
     );
+
+    @EntityGraph(attributePaths = {"teacher", "subject", "schoolClass"})
+    @Query("SELECT a FROM TeachingAssignmentEntity a")
+    List<TeachingAssignmentEntity> findAllWithDetails();
+
+    @EntityGraph(attributePaths = {"teacher", "subject", "schoolClass"})
+    List<TeachingAssignmentEntity> findAllByTeacher_User_Id(Long userId);
 
     List<TeachingAssignmentEntity> findAllByTeacher_Id(Long teacherId);
 

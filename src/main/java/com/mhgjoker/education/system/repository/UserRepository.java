@@ -17,11 +17,13 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
     Optional<UserEntity> findByEmail(String email);
 
-    @Query(value = "SELECT u FROM UserEntity u WHERE (:id IS NULL OR u.id = :id) AND (:fullname IS NULL OR u.fullname LIKE %:fullname%) AND (:username IS NULL OR u.username LIKE %:username%) AND (:email IS NULL OR u.email LIKE %:email%)")
+    @Query(value = "SELECT u FROM UserEntity u WHERE (:id IS NULL OR u.id = :id) AND (:fullname IS NULL OR u.fullname LIKE %:fullname%) AND (:username IS NULL OR u.username LIKE %:username%) AND (:email IS NULL OR u.email LIKE %:email%) AND (:keyword IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND (:role IS NULL OR u.role.name = :role)")
     Page<UserEntity> search(@Param("id") Long id,
                             @Param("fullname") String fullname,
                             @Param("username") String username,
                             @Param("email") String email,
+                            @Param("keyword") String keyword,
+                            @Param("role") String role,
                             Pageable pageable);
 
     @Query("""
@@ -33,11 +35,15 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
           AND (:fullname IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :fullname, '%')))
           AND (:username IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :username, '%')))
           AND (:email IS NULL OR LOWER(u.email) LIKE LOWER(CONCAT('%', :email, '%')))
+          AND (:keyword IS NULL OR LOWER(u.fullname) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
+          AND (:role IS NULL OR u.role.name = :role)
         """)
     Page<UserEntity> searchStudentsVisibleForTeacher(@Param("teacherUserId") Long teacherUserId,
                                                       @Param("id") Long id,
                                                       @Param("fullname") String fullname,
                                                       @Param("username") String username,
                                                       @Param("email") String email,
+                                                      @Param("keyword") String keyword,
+                                                      @Param("role") String role,
                                                       Pageable pageable);
 }

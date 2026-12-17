@@ -6,7 +6,7 @@ import com.mhgjoker.education.system.entity.UserEntity;
 
 public interface UserService{
 
-    PaginatedResponse<UserResponse> list(Long id, String fullname, String username, String email, Integer pageNum, Integer pageSize);
+    PaginatedResponse<UserResponse> list(Long id, String fullname, String username, String email, String keyword, String role, Integer pageNum, Integer pageSize);
 
     UserResponse detail(Long id);
 

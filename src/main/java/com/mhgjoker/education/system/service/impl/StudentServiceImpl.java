@@ -39,16 +39,20 @@ public class StudentServiceImpl implements StudentService {
             Long classId,
             String keyword,
             String gender,
+            boolean unassigned,
             Integer pageNum,
             Integer pageSize
     ) {
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         boolean teacher = currentUser != null && currentUser.getRole() != null
                 && "TEACHER".equals(currentUser.getRole().getName());
+        if (teacher && unassigned) {
+            throw new SecurityException("Chỉ quản trị viên được xem học sinh chưa xếp lớp");
+        }
         var pageable = PageRequest.of(pageNum, pageSize);
         var rs = teacher
                 ? studentRepository.searchVisibleForTeacher(currentUser.getId(), classId, gender, normalizeKeyword(keyword), pageable)
-                : studentRepository.search(classId, gender, normalizeKeyword(keyword), pageable);
+                : studentRepository.search(classId, unassigned, gender, normalizeKeyword(keyword), pageable);
 
         return new PaginatedResponse<>(
                 rs.getContent().stream().map(this::toResponse).toList(),
@@ -108,12 +112,14 @@ public class StudentServiceImpl implements StudentService {
         SchoolClassEntity schoolClass = schoolClassRepository.findById(request.getClassId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lớp học"));
 
-        UserEntity user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy user"));
-
         StudentEntity student;
 
         if (createNew) {
+            if (request.getUserId() == null) {
+                throw new IllegalArgumentException("Vui lòng chọn tài khoản học sinh");
+            }
+            UserEntity user = userRepository.findById(request.getUserId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy user"));
             if (user.getRole() == null || !"STUDENT".equals(user.getRole().getName())) {
                 throw new IllegalArgumentException("Tài khoản được chọn không phải tài khoản học sinh");
             }
@@ -225,7 +231,8 @@ public class StudentServiceImpl implements StudentService {
                 entity.getParentPhone(),
                 schoolClass != null ? schoolClass.getId() : null,
                 schoolClass != null ? schoolClass.getCode() : null,
-                schoolClass != null ? schoolClass.getName() : null
+                schoolClass != null ? schoolClass.getName() : null,
+                entity.getUser() != null ? entity.getUser().getId() : null
         );
     }
 

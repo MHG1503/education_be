@@ -10,6 +10,7 @@ public interface StudentService {
             Long classId,
             String keyword,
             String gender,
+            boolean unassigned,
             Integer pageNum,
             Integer pageSize
     );

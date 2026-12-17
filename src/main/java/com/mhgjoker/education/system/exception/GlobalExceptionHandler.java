@@ -1,6 +1,7 @@
 package com.mhgjoker.education.system.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -55,6 +56,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Map<String, String>> handleConflict(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", safeMessage(ex, "Trạng thái hiện tại không cho phép thao tác này")));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String cause = String.valueOf(ex.getMostSpecificCause().getMessage()).toLowerCase();
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getClass().getSimpleName());
+        String message = cause.contains("foreign key")
+                ? "Dữ liệu đang được sử dụng ở nơi khác nên không thể xóa"
+                : cause.contains("duplicate") || cause.contains("unique")
+                        ? "Dữ liệu đã tồn tại trong hệ thống"
+                        : "Dữ liệu không hợp lệ hoặc vượt quá độ dài cho phép";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 
     @SuppressWarnings("null")

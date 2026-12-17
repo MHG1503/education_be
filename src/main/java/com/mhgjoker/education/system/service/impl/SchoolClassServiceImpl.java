@@ -1,5 +1,9 @@
 package com.mhgjoker.education.system.service.impl;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.mhgjoker.education.system.repository.StudentRepository;
 import com.mhgjoker.education.security.common.constants.SecurityConstants;
 import com.mhgjoker.education.security.common.utils.CurrentUserUtils;
 import com.mhgjoker.education.system.dto.request.school_class.SchoolClassRequest;
@@ -27,6 +31,8 @@ public class SchoolClassServiceImpl implements SchoolClassService {
 
     private final TeacherRepository teacherRepository;
 
+    private final StudentRepository studentRepository;
+
     private final CurrentUserUtils currentUserUtils;
 
     private final SchoolClassMapper mapper;
@@ -41,8 +47,15 @@ public class SchoolClassServiceImpl implements SchoolClassService {
                 ? repository.findVisibleForTeacher(currentUser.getId(), pageable)
                 : repository.findAll(pageable);
 
+        List<Long> classIds = result.getContent().stream().map(SchoolClassEntity::getId).toList();
+        Map<Long, Long> studentCounts = classIds.isEmpty() ? Map.of()
+                : studentRepository.countByClassIds(classIds).stream()
+                    .collect(Collectors.toMap(StudentRepository.ClassStudentCount::getClassId, StudentRepository.ClassStudentCount::getTotal));
+
         return new PaginatedResponse<>(
-                result.getContent().stream().map(mapper::entityToResponse).toList(),
+                result.getContent().stream()
+                        .map(item -> mapper.entityToResponse(item, studentCounts.getOrDefault(item.getId(), 0L)))
+                        .toList(),
                 result.getTotalPages(),
                 result.getNumber(),
                 result.getTotalElements());
@@ -54,7 +67,7 @@ public class SchoolClassServiceImpl implements SchoolClassService {
                 .findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy chi tiết"));
 
-        return mapper.entityToResponse(detail);
+        return mapper.entityToResponse(detail, studentRepository.countBySchoolClass_Id(id));
     }
 
     @Override
@@ -87,7 +100,7 @@ public class SchoolClassServiceImpl implements SchoolClassService {
         }
 
         var saved = repository.save(schoolClassEntity);
-        return mapper.entityToResponse(saved);
+        return mapper.entityToResponse(saved, studentRepository.countBySchoolClass_Id(saved.getId()));
     }
 
     @Override

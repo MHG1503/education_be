@@ -25,7 +25,7 @@ public class UserServiceImpl implements UserService {
     private final CurrentUserUtils currentUserUtils;
 
     @Override
-    public PaginatedResponse<UserResponse> list(Long id, String fullname, String username, String email, Integer pageNum, Integer pageSize) {
+    public PaginatedResponse<UserResponse> list(Long id, String fullname, String username, String email, String keyword, String role, Integer pageNum, Integer pageSize) {
         Pageable pageable = PageRequest.of(pageNum,pageSize);
         if(!StringUtils.hasText(fullname)){
             fullname = null;
@@ -37,12 +37,15 @@ public class UserServiceImpl implements UserService {
             email = null;
         }
 
+        keyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
+        role = StringUtils.hasText(role) ? role.trim() : null;
+
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         boolean teacher = currentUser != null && currentUser.getRole() != null
                 && "TEACHER".equals(currentUser.getRole().getName());
         var rs = teacher
-                ? userRepository.searchStudentsVisibleForTeacher(currentUser.getId(), id, fullname, username, email, pageable)
-                : userRepository.search(id, fullname, username, email, pageable);
+                ? userRepository.searchStudentsVisibleForTeacher(currentUser.getId(), id, fullname, username, email, keyword, role, pageable)
+                : userRepository.search(id, fullname, username, email, keyword, role, pageable);
 
         return new PaginatedResponse<>(
                 rs.getContent().stream().map(userMapper::entityToResponse).toList(),

@@ -46,7 +46,7 @@ public class ExamServiceImpl implements ExamService {
     private final CurrentUserUtils currentUserUtils;
     @Override
     public PaginatedResponse<ExamLazyResponse> list(Integer pageNum, Integer pageSize) {
-        Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
+        Pageable pageable = PageRequestUtils.newestFirst(pageNum, pageSize);
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         Specification<ExamEntity> scope = isTeacher(currentUser)
                 ? (root, query, cb) -> cb.equal(root.get("createdBy"), currentUser.getEmail())
@@ -64,7 +64,7 @@ public class ExamServiceImpl implements ExamService {
     @Override
     public PaginatedResponse<ExamLazyResponse> listAvailable(
             Integer pageNum, Integer pageSize, Long subjectId, String keyword) {
-        Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
+        Pageable pageable = PageRequestUtils.newestFirst(pageNum, pageSize);
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         StudentEntity student = studentRepository.findByUser_Id(currentUser.getId())
                 .orElseThrow(() -> new IllegalStateException("Tài khoản học sinh chưa có hồ sơ lớp học"));
@@ -72,11 +72,9 @@ public class ExamServiceImpl implements ExamService {
         Specification<ExamEntity> specification = (root, query, criteriaBuilder) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             predicates.add(criteriaBuilder.isTrue(root.get("isPublished")));
-            if (schoolClassId == null) {
-                predicates.add(criteriaBuilder.disjunction());
-            } else {
-                predicates.add(criteriaBuilder.equal(root.get("schoolClass").get("id"), schoolClassId));
-            }
+            var openToAll = criteriaBuilder.isNull(root.get("schoolClass"));
+            predicates.add(schoolClassId == null ? openToAll : criteriaBuilder.or(
+                    openToAll, criteriaBuilder.equal(root.get("schoolClass").get("id"), schoolClassId)));
 
             if (subjectId != null) {
                 predicates.add(criteriaBuilder.equal(root.get("subject").get("id"), subjectId));
@@ -120,10 +118,7 @@ public class ExamServiceImpl implements ExamService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy bài thi đã công bố"));
         StudentEntity student = studentRepository.findByUser_Id(currentUserUtils.getCurrentUserId())
                 .orElseThrow(() -> new IllegalStateException("Tài khoản học sinh chưa có hồ sơ"));
-        if (student.getSchoolClass() == null || exam.getSchoolClass() == null
-                || !java.util.Objects.equals(student.getSchoolClass().getId(), exam.getSchoolClass().getId())) {
-            throw new SecurityException("Bài thi không được giao cho lớp của bạn");
-        }
+        exam.requireEligibleStudent(student);
         LocalDateTime now = LocalDateTime.now();
         if (exam.getTime() != null && now.isBefore(exam.getTime())) {
             throw new IllegalStateException("Bài thi chưa đến thời gian mở");
@@ -132,7 +127,9 @@ public class ExamServiceImpl implements ExamService {
                 && now.isAfter(exam.getTime().plusMinutes(exam.getDurationMinutes()))) {
             throw new IllegalStateException("Bài thi đã kết thúc");
         }
-        return examMapper.entityToResponse(exam);
+        ExamResponse response = examMapper.entityToResponse(exam);
+        hideCorrectAnswers(response);
+        return response;
     }
 
     @Override
@@ -160,12 +157,17 @@ public class ExamServiceImpl implements ExamService {
         SubjectEntity subject = subjectRepository
                 .findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy môn học"));
-        SchoolClassEntity schoolClass = schoolClassRepository.findById(classId)
+        SchoolClassEntity schoolClass = classId == null ? null : schoolClassRepository.findById(classId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy lớp học"));
         UserEntity currentUser = currentUserUtils.getCurrentUser();
-        if (isTeacher(currentUser) && !teachingAssignmentRepository
-                .existsByTeacher_User_IdAndSubject_IdAndSchoolClass_Id(currentUser.getId(), subjectId, classId)) {
-            throw new SecurityException("Bạn chưa được phân công dạy môn này tại lớp đã chọn");
+        if (isTeacher(currentUser)) {
+            boolean assigned = classId == null
+                    ? teachingAssignmentRepository.existsByTeacher_User_IdAndSubject_Id(currentUser.getId(), subjectId)
+                    : teachingAssignmentRepository.existsByTeacher_User_IdAndSubject_IdAndSchoolClass_Id(
+                            currentUser.getId(), subjectId, classId);
+            if (!assigned) {
+                throw new SecurityException("Bạn chưa được phân công dạy môn này trong phạm vi đã chọn");
+            }
         }
 
 
@@ -184,6 +186,8 @@ public class ExamServiceImpl implements ExamService {
             exam = new ExamEntity();
         }
 
+        assertTeacherCanUse(currentUser, questions, subject, exam);
+
         LocalDateTime examTime = time == null || time.isBlank() ? null : LocalDateTime.parse(time, formatter);
 
         exam.setTitle(title);
@@ -197,6 +201,14 @@ public class ExamServiceImpl implements ExamService {
         exam.setSchoolClass(schoolClass);
         exam.setQuestions(new HashSet<>(questions));
         return examMapper.entityToResponse(examRepository.save(exam));
+    }
+
+    private void hideCorrectAnswers(ExamResponse response) {
+        if (response == null || response.getQuestions() == null) return;
+        response.getQuestions().stream()
+                .filter(question -> question.getOptions() != null)
+                .flatMap(question -> question.getOptions().stream())
+                .forEach(option -> option.setIsCorrect(null));
     }
 
     private boolean isTeacher(UserEntity user) {
@@ -225,6 +237,7 @@ public class ExamServiceImpl implements ExamService {
         assertTeacherOwns(exam, "thay đổi câu hỏi của");
 
         List<QuestionEntity> questions = questionRepository.findByIds(request.getQuestionIds());
+        assertTeacherCanUse(currentUserUtils.getCurrentUser(), questions, exam.getSubject(), exam);
         if(exam.getQuestions() == null){
             exam.setQuestions(new HashSet<>());
         }
@@ -243,6 +256,21 @@ public class ExamServiceImpl implements ExamService {
         List<QuestionEntity> questions = questionRepository.findByIds(request.getQuestionIds());
         questions.forEach(exam.getQuestions()::remove);
         examRepository.save(exam);
+    }
+
+    /** Câu đã có sẵn trong đề được giữ nguyên để đề cũ vẫn sửa được; câu thêm mới phải đúng môn và do giáo viên soạn. */
+    private void assertTeacherCanUse(UserEntity user, List<QuestionEntity> questions, SubjectEntity subject, ExamEntity exam) {
+        if (!isTeacher(user)) return;
+        Set<Long> existing = exam.getQuestions() == null ? Set.of() : exam.getQuestions().stream()
+                .map(QuestionEntity::getId).collect(java.util.stream.Collectors.toSet());
+        boolean allowed = questions.stream()
+                .filter(question -> !existing.contains(question.getId()))
+                .allMatch(question -> java.util.Objects.equals(question.getCreatedBy(), user.getEmail())
+                        && question.getSubject() != null && subject != null
+                        && java.util.Objects.equals(question.getSubject().getId(), subject.getId()));
+        if (!allowed) {
+            throw new SecurityException("Đề chỉ được dùng câu hỏi đúng môn và do bạn soạn");
+        }
     }
 
     private void assertTeacherOwns(ExamEntity exam, String action) {

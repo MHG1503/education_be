@@ -12,6 +12,7 @@ public record StudentResponse(
         String parentPhone,
         Long classId,
         String classCode,
-        String className
+        String className,
+        Long userId
 ) {
 }

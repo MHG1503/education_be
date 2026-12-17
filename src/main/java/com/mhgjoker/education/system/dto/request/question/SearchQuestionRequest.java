@@ -13,6 +13,7 @@ public class SearchQuestionRequest {
     Long subjectId;
     String level;
     Integer mark;
+    String type;
     Integer pageNum;
     Integer pageSize;
 }

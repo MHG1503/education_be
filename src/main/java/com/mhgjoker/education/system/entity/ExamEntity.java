@@ -72,6 +72,13 @@ public class ExamEntity extends BaseEntity{
     )
     private Set<QuestionEntity> questions;
 
+    public void requireEligibleStudent(StudentEntity student) {
+        if (schoolClass != null && (student.getSchoolClass() == null
+                || !java.util.Objects.equals(schoolClass.getId(), student.getSchoolClass().getId()))) {
+            throw new SecurityException("Bài thi không được giao cho lớp của bạn");
+        }
+    }
+
     @PreRemove
     private void removeBeforeDelete(){
 

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Getter
@@ -39,11 +39,12 @@ public class QuestionEntity extends BaseEntity{
     @Column(name = "mark")
     private Integer mark;
     
-    @OneToMany(cascade = {CascadeType.ALL}, mappedBy = "question")
+    @OneToMany(cascade = {CascadeType.ALL}, mappedBy = "question", orphanRemoval = true)
+    @OrderBy("id")
     private Set<OptionEntity> options;
 
     public QuestionEntity() {
-        this.options = new HashSet<>();
+        this.options = new LinkedHashSet<>();
     }
 
 }

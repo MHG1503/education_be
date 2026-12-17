@@ -17,6 +17,25 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface ExamResultRepository extends JpaRepository<ExamResultEntity, Long> {
     boolean existsByUserIdAndExamId(Long userId, Long examId);
+
+    /** Giáo viên chỉ thấy kết quả của đề do mình tạo hoặc của môn/lớp đang được phân công. */
+    String TEACHER_SCOPE = """
+            (e.createdBy = :teacherEmail OR EXISTS (
+                SELECT a.id FROM TeachingAssignmentEntity a, StudentEntity s
+                WHERE s.user.id = er.user.id AND a.schoolClass.id = s.schoolClass.id
+                AND a.subject.id = e.subject.id AND a.teacher.user.id = :teacherUserId))
+            """;
+
+    @Query("SELECT er FROM ExamResultEntity er JOIN er.exam e WHERE (:userId IS NULL OR er.user.id = :userId) AND " + TEACHER_SCOPE)
+    Page<ExamResultEntity> findVisibleForTeacher(@Param("teacherUserId") Long teacherUserId,
+                                                 @Param("teacherEmail") String teacherEmail,
+                                                 @Param("userId") Long userId,
+                                                 Pageable pageable);
+
+    @Query("SELECT COUNT(er) > 0 FROM ExamResultEntity er JOIN er.exam e WHERE er.id = :resultId AND " + TEACHER_SCOPE)
+    boolean isVisibleForTeacher(@Param("teacherUserId") Long teacherUserId,
+                                @Param("teacherEmail") String teacherEmail,
+                                @Param("resultId") Long resultId);
     // Lấy tất cả lần làm bài của user
     Page<ExamResultEntity> findByUserId(@Param("userId") Long userId, Pageable pageable);
 

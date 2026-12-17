@@ -17,11 +17,14 @@ public class QuestionResponse {
 
     private String content;
 
+    private String imageUrl;
+
     private Long subjectId;
 
     private String subjectName;
 
     private String level;
+    private String type;
 
     private Integer mark;
 

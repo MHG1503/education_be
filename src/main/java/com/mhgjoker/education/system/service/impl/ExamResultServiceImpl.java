@@ -1,5 +1,6 @@
 package com.mhgjoker.education.system.service.impl;
 
+import com.mhgjoker.education.security.common.utils.CurrentUserUtils;
 import com.cosium.spring.data.jpa.entity.graph.domain2.NamedEntityGraph;
 import com.mhgjoker.education.system.dto.request.exam_result.ExamResultRequest;
 import com.mhgjoker.education.system.common.PageRequestUtils;
@@ -35,6 +36,7 @@ public class ExamResultServiceImpl implements ExamResultService {
     private final com.mhgjoker.education.system.repository.StudentRepository studentRepository;
     private final ExamResultMapper examResultMapper;
     private final ObjectMapper objectMapper;
+    private final CurrentUserUtils currentUserUtils;
 
     @Override
     @Transactional
@@ -97,10 +99,7 @@ public class ExamResultServiceImpl implements ExamResultService {
         }
         StudentEntity student = studentRepository.findByUser_Id(user.getId())
                 .orElseThrow(() -> new IllegalStateException("Tài khoản học sinh chưa có hồ sơ"));
-        if (student.getSchoolClass() == null || exam.getSchoolClass() == null
-                || !Objects.equals(student.getSchoolClass().getId(), exam.getSchoolClass().getId())) {
-            throw new SecurityException("Bài thi không được giao cho lớp của bạn");
-        }
+        exam.requireEligibleStudent(student);
         if (examResultRepository.existsByUserIdAndExamId(user.getId(), exam.getId())) {
             throw new IllegalStateException("Bạn đã nộp bài kiểm tra này");
         }
@@ -117,7 +116,9 @@ public class ExamResultServiceImpl implements ExamResultService {
     @Override
     public PaginatedResponse<ExamResultLazyResponse> list(Integer pageNum, Integer pageSize) {
         Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
-        var rs = examResultRepository.findAll(pageable);
+        UserEntity teacher = currentTeacher();
+        var rs = teacher == null ? examResultRepository.findAll(pageable)
+                : examResultRepository.findVisibleForTeacher(teacher.getId(), teacher.getEmail(), null, pageable);
 
         return new PaginatedResponse<>(
                 toLazyResponses(rs.getContent()),
@@ -130,7 +131,9 @@ public class ExamResultServiceImpl implements ExamResultService {
     @Override
     public PaginatedResponse<ExamResultLazyResponse> listByUserId(Long userId, Integer pageNum, Integer pageSize) {
         Pageable pageable = PageRequestUtils.of(pageNum, pageSize);
-        var rs = examResultRepository.findByUserId(userId, pageable);
+        UserEntity teacher = currentTeacher();
+        var rs = teacher == null ? examResultRepository.findByUserId(userId, pageable)
+                : examResultRepository.findVisibleForTeacher(teacher.getId(), teacher.getEmail(), userId, pageable);
 
         return new PaginatedResponse<>(
                 toLazyResponses(rs.getContent()),
@@ -171,6 +174,7 @@ public class ExamResultServiceImpl implements ExamResultService {
     public boolean deleteById(Long id) {
         boolean isDeleted = false;
         if(examResultRepository.existsById(id)){
+            assertVisible(id);
             examResultRepository.deleteById(id);
             isDeleted = true;
         }
@@ -265,8 +269,23 @@ public class ExamResultServiceImpl implements ExamResultService {
 
     @Override
     public ExamResultResponse detailByUserIdAndExamId(Long userId, Long examId) {
-        return examResultMapper.entityToResponse(examResultRepository
+        ExamResultEntity result = examResultRepository
                 .findByUserIdAndExamId(userId, examId, NamedEntityGraph.fetching("exam_result_with_user_answers"))
-                .orElse(null));
+                .orElse(null);
+        if (result != null) assertVisible(result.getId());
+        return examResultMapper.entityToResponse(result);
+    }
+
+    private UserEntity currentTeacher() {
+        UserEntity user = currentUserUtils.getCurrentUser();
+        return user != null && user.getRole() != null && "TEACHER".equals(user.getRole().getName()) ? user : null;
+    }
+
+    private void assertVisible(Long resultId) {
+        UserEntity teacher = currentTeacher();
+        if (teacher != null && !examResultRepository
+                .isVisibleForTeacher(teacher.getId(), teacher.getEmail(), resultId)) {
+            throw new SecurityException("Bạn chỉ được truy cập kết quả thuộc đề hoặc lớp mình phụ trách");
+        }
     }
 }

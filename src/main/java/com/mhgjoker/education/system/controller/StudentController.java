@@ -28,6 +28,7 @@ public class StudentController {
             @RequestParam(name = "classId", required = false) Long classId,
             @RequestParam(name = "keyword", required = false) String keyword,
             @RequestParam(name = "gender", required = false) String gender,
+            @RequestParam(name = "unassigned", defaultValue = "false", required = false) boolean unassigned,
             @RequestParam(name = "pageNum", defaultValue = "0", required = false) Integer pageNum,
             @RequestParam(name = "pageSize", defaultValue = "10", required = false) Integer pageSize
     ) {
@@ -35,6 +36,7 @@ public class StudentController {
                 classId,
                 keyword,
                 gender,
+                unassigned,
                 pageNum,
                 pageSize
         );

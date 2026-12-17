@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,19 +19,40 @@ public interface QuestionRepository extends JpaRepository<QuestionEntity,Long> {
     @Query("SELECT qe FROM QuestionEntity qe WHERE qe.id IN :ids")
     List<QuestionEntity> findByIds(@Param("ids") List<Long> ids);
 
+    @Query("SELECT qe.content FROM QuestionEntity qe WHERE qe.subject.id = :subjectId AND qe.content IN :contents "
+            + "AND (:createdBy IS NULL OR qe.createdBy = :createdBy)")
+    Set<String> findExistingContents(@Param("subjectId") Long subjectId, @Param("contents") Collection<String> contents,
+                                     @Param("createdBy") String createdBy);
+
     @Query(value = """
-            SELECT * FROM question
-            WHERE (:keyword IS NULL OR content LIKE %:keyword%)
-            AND (:subjectId IS NULL OR subject_id = :subjectId)
-            AND (:level IS NULL OR level = :level)
-            AND (:mark IS NULL OR mark = :mark)
-            AND (:createdBy IS NULL OR created_by = :createdBy)
+            SELECT q.* FROM question q
+            WHERE (:keyword IS NULL OR q.content LIKE %:keyword%)
+            AND (:subjectId IS NULL OR q.subject_id = :subjectId)
+            AND (:level IS NULL OR LOWER(q.level) IN (LOWER(:level), LOWER(:levelLabel)))
+            AND (:mark IS NULL OR q.mark = :mark)
+            AND (:type IS NULL OR :type = (
+                SELECT CASE WHEN COUNT(*) > 1 THEN 'MULTIPLE_CHOICE' ELSE 'SINGLE_CHOICE' END
+                FROM options o WHERE o.question_id = q.id AND o.is_correct = TRUE))
+            AND (:createdBy IS NULL OR q.created_by = :createdBy)
+            """,
+            countQuery = """
+            SELECT COUNT(*) FROM question q
+            WHERE (:keyword IS NULL OR q.content LIKE %:keyword%)
+            AND (:subjectId IS NULL OR q.subject_id = :subjectId)
+            AND (:level IS NULL OR LOWER(q.level) IN (LOWER(:level), LOWER(:levelLabel)))
+            AND (:mark IS NULL OR q.mark = :mark)
+            AND (:type IS NULL OR :type = (
+                SELECT CASE WHEN COUNT(*) > 1 THEN 'MULTIPLE_CHOICE' ELSE 'SINGLE_CHOICE' END
+                FROM options o WHERE o.question_id = q.id AND o.is_correct = TRUE))
+            AND (:createdBy IS NULL OR q.created_by = :createdBy)
             """,
             nativeQuery = true)
     Page<QuestionEntity> search(@Param("keyword") String keyword,
                                         @Param("subjectId") Long subjectId,
                                         @Param("level") String level,
+                                        @Param("levelLabel") String levelLabel,
                                         @Param("mark") Integer mark,
+                                        @Param("type") String type,
                                         @Param("createdBy") String createdBy,
                                         Pageable pageable);
 }

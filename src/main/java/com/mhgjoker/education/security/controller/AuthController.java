@@ -30,7 +30,7 @@ public class AuthController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/teacher-register")
-    public ResponseEntity<?> teacherRegister(@RequestBody TeacherRegisterRequest request){
+    public ResponseEntity<?> teacherRegister(@Valid @RequestBody TeacherRegisterRequest request){
         var rs = authService.teacherRegister(request);
         return ResponseEntity.status(HttpStatus.CREATED.value()).body(rs);
     }

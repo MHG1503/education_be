@@ -31,9 +31,11 @@ public class UserController {
                                   @RequestParam(name = "fullname", required = false) String fullname,
                                   @RequestParam(name = "username", required = false) String username,
                                   @RequestParam(name = "email", required = false) String email,
+                                  @RequestParam(name = "keyword", required = false) String keyword,
+                                  @RequestParam(name = "role", required = false) String role,
                                   @RequestParam(name = "pageNum", required = false, defaultValue = "0") Integer pageNum,
                                   @RequestParam(name = "pageSize", required = false, defaultValue = "5") Integer pageSize){
-        return ResponseEntity.ok(userService.list(id, fullname, username, email, pageNum,pageSize));
+        return ResponseEntity.ok(userService.list(id, fullname, username, email, keyword, role, pageNum,pageSize));
     }
 
     @GetMapping("/profile")

@@ -41,7 +41,6 @@ public class ExamRequest {
      @NotNull(message = "Môn học không được để trống")
      Long subjectId;
 
-     @NotNull(message = "Lớp nhận đề không được để trống")
      Long classId;
 
      Set<Long> questionIds;

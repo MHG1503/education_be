@@ -1,5 +1,6 @@
 package com.mhgjoker.education.system.mapper;
 
+import com.mhgjoker.education.system.common.QuestionConst;
 import com.mhgjoker.education.system.dto.request.question.QuestionRequest;
 import com.mhgjoker.education.system.dto.response.question.QuestionResponse;
 import com.mhgjoker.education.system.entity.QuestionEntity;
@@ -19,5 +20,12 @@ public interface QuestionMapper {
     @Mapping(source = "mark", target = "mark")
     @Mapping(source = "options", target = "options")
     @Mapping(source = "createdBy", target = "createdBy")
+    @Mapping(target = "type", expression = "java(questionType(entity))")
     QuestionResponse entityToResponse(QuestionEntity entity);
+
+    default String questionType(QuestionEntity entity) {
+        long correctCount = entity.getOptions() == null ? 0 : entity.getOptions().stream()
+                .filter(option -> Boolean.TRUE.equals(option.getIsCorrect())).count();
+        return correctCount > 1 ? QuestionConst.TYPE_MULTIPLE : QuestionConst.TYPE_SINGLE;
+    }
 }

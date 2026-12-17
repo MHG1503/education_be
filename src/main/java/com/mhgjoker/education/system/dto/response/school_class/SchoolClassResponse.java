@@ -24,4 +24,6 @@ public class SchoolClassResponse {
     private Long homeroomTeacherId;
 
     private String homeroomTeacherName;
+
+    private Long studentCount;
 }

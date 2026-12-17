@@ -2,6 +2,7 @@ package com.mhgjoker.education.system.service.impl;
 
 import com.mhgjoker.education.system.dto.request.option.OptionRequest;
 import com.mhgjoker.education.system.common.PageRequestUtils;
+import com.mhgjoker.education.system.common.LevelConst;
 import com.mhgjoker.education.system.dto.request.question.QuestionRequest;
 import com.mhgjoker.education.system.dto.request.question.SearchQuestionRequest;
 import com.mhgjoker.education.system.dto.response.grade.GradeResponse;
@@ -22,7 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.HashSet;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,7 +53,8 @@ public class QuestionServiceImpl implements QuestionService {
         Long subjectId = request.subjectId;
         UserEntity currentUser = currentUserUtils.getCurrentUser();
         String createdBy = isTeacher(currentUser) ? currentUser.getEmail() : null;
-        var rs = questionRepository.search(keyword,subjectId,level,mark,createdBy,pageable);
+        var rs = questionRepository.search(keyword, subjectId, level, LevelConst.labelOf(level), mark,
+                request.type, createdBy, pageable);
 
         return new PaginatedResponse<>(
                 rs.getContent().stream().map(questionMapper::entityToResponse).toList(),
@@ -82,11 +85,7 @@ public class QuestionServiceImpl implements QuestionService {
         SubjectEntity subject = subjectRepository
                 .findById(subjectId)
                 .orElseThrow(() -> new RuntimeException("Khong tim thay mon hoc"));
-        UserEntity currentUser = currentUserUtils.getCurrentUser();
-        if (isTeacher(currentUser) && !teachingAssignmentRepository
-                .existsByTeacher_User_IdAndSubject_Id(currentUser.getId(), subjectId)) {
-            throw new SecurityException("Bạn chưa được phân công giảng dạy môn học này");
-        }
+        assertCanCreate(subjectId);
 
 //        GradeEntity grade = gradeRepository
 //                .findById(request.getGradeId())
@@ -120,7 +119,7 @@ public class QuestionServiceImpl implements QuestionService {
                 .filter(o -> o.getId() != null)
                 .collect(Collectors.toMap(OptionEntity::getId, o -> o));
 
-        Set<OptionEntity> updatedOptions = new HashSet<>();
+        Set<OptionEntity> updatedOptions = new LinkedHashSet<>();
 
         for(OptionRequest req : optionsReq){
             OptionEntity option;
@@ -143,6 +142,22 @@ public class QuestionServiceImpl implements QuestionService {
         // Set mới cho question
         question.getOptions().clear();
         question.getOptions().addAll(updatedOptions);
+    }
+
+    @Override
+    public void assertCanCreate(Long subjectId) {
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        if (isTeacher(currentUser) && !teachingAssignmentRepository
+                .existsByTeacher_User_IdAndSubject_Id(currentUser.getId(), subjectId)) {
+            throw new SecurityException("Bạn chưa được phân công giảng dạy môn học này");
+        }
+    }
+
+    @Override
+    public Set<String> findExistingContents(Long subjectId, Collection<String> contents) {
+        if (contents.isEmpty()) return Set.of();
+        UserEntity currentUser = currentUserUtils.getCurrentUser();
+        return questionRepository.findExistingContents(subjectId, contents, isTeacher(currentUser) ? currentUser.getEmail() : null);
     }
 
     @Override

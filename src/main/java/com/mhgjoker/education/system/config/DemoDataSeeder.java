@@ -257,7 +257,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             ExamEntity exam = existing.get(title);
             if (exam == null) {
                 LocalDateTime time = i < 4 ? now.minusDays(14 - i) : i < 8 ? now.minusMinutes(15) : now.plusDays(i - 7);
-                exam = examRepository.save(ExamEntity.builder()
+                exam = ExamEntity.builder()
                         .title(title)
                         .description("Đề đánh giá kiến thức trọng tâm " + subjectName + " dành cho khối " + gradeNumber
                                 + ", gồm câu hỏi nhận biết, thông hiểu và vận dụng.")
@@ -266,17 +266,12 @@ public class DemoDataSeeder implements ApplicationRunner {
                         .subject(subjects.get(subjectName)).schoolClass(classes.stream()
                                 .filter(item -> item.getGrade().getGradeName().equals("Khối " + gradeNumber))
                                 .findFirst().orElseThrow())
-                        .questions(new LinkedHashSet<>(questions.get(subjectName))).build());
+                        .questions(new LinkedHashSet<>(questions.get(subjectName))).build();
                 exam.setCreatedBy(teachers.get(i).getEmail());
                 exam = examRepository.save(exam);
                 existing.put(title, exam);
             } else {
                 boolean changed = false;
-                if (exam.getSchoolClass() == null) {
-                    exam.setSchoolClass(classes.stream().filter(item -> item.getGrade().getGradeName()
-                            .equals("Khối " + gradeNumber)).findFirst().orElseThrow());
-                    changed = true;
-                }
                 if (exam.getCreatedBy() == null) {
                     jdbcTemplate.update("UPDATE exam SET created_by = ? WHERE id = ? AND created_by IS NULL",
                             teachers.get(i).getEmail(), exam.getId());

@@ -34,6 +34,17 @@ public class TeachingAssignmentController {
         return teachingAssignmentService.createMany(request);
     }
 
+    @GetMapping("/list")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<TeachingAssignmentResponse> getAll() {
+        return teachingAssignmentService.getAll();
+    }
+
+    @GetMapping("/mine")
+    public List<TeachingAssignmentResponse> getMine() {
+        return teachingAssignmentService.getMine();
+    }
+
     @GetMapping("/teacher")
     public List<TeachingAssignmentResponse> getByTeacher(
             @RequestParam("teacherId") Long teacherId

@@ -11,6 +11,7 @@ import com.mhgjoker.education.system.entity.TeachingAssignmentEntity;
 import com.mhgjoker.education.system.entity.TeacherSubjectEntity;
 import com.mhgjoker.education.system.repository.*;
 import com.mhgjoker.education.system.service.TeachingAssignmentService;
+import com.mhgjoker.education.security.common.utils.CurrentUserUtils;
 import lombok.RequiredArgsConstructor;
 import org.simpleflatmapper.jdbc.spring.JdbcTemplateMapperFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +30,7 @@ public class TeachingAssignmentServiceImpl implements TeachingAssignmentService 
     private final SubjectRepository subjectRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final CurrentUserUtils currentUserUtils;
 
     @Override
     @Transactional
@@ -84,6 +86,21 @@ public class TeachingAssignmentServiceImpl implements TeachingAssignmentService 
 
                     return create(item);
                 })
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeachingAssignmentResponse> getAll() {
+        return teachingAssignmentRepository.findAllWithDetails().stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeachingAssignmentResponse> getMine() {
+        return teachingAssignmentRepository.findAllByTeacher_User_Id(currentUserUtils.getCurrentUserId())
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 

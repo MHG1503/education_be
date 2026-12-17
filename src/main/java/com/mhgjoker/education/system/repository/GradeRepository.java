@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface GradeRepository extends JpaRepository<GradeEntity, Long> {
 
+    boolean existsByEducationLevel_Id(Long educationLevelId);
+
 }

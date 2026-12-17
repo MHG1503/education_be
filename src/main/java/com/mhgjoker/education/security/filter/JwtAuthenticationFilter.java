@@ -59,6 +59,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-        return request.getRequestURI().startsWith("/api/auth/");
+        String uri = request.getRequestURI();
+        // Tạo giáo viên nằm dưới /api/auth/ nhưng yêu cầu quyền ADMIN, nên vẫn phải đọc token.
+        return uri.startsWith("/api/auth/") && !uri.startsWith("/api/auth/teacher-register");
     }
 }

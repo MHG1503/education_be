@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import com.mhgjoker.education.system.config.properties.MinioProperties;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -183,6 +184,20 @@ public class MinioChannel {
         }
         String publicUrl = minioProperties.getPublicUrl().replaceAll("/+$", "");
         return publicUrl + "/" + bucket + "/" + objectName;
+    }
+
+    /** Lưu nội dung đã được kiểm tra định dạng ở tầng gọi, trả về URL công khai. */
+    @SneakyThrows
+    public String upload(String bucket, String folder, byte[] data, String contentType, String extension) {
+        createBucket(bucket);
+        String objectName = folder + "/" + UUID.randomUUID() + extension;
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucket)
+                .object(objectName)
+                .contentType(contentType)
+                .stream(new ByteArrayInputStream(data), data.length, -1)
+                .build());
+        return minioProperties.getPublicUrl().replaceAll("/+$", "") + "/" + bucket + "/" + objectName;
     }
 
     @SneakyThrows

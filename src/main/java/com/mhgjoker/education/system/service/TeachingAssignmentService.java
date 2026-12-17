@@ -13,6 +13,11 @@ public interface TeachingAssignmentService {
 
     List<TeachingAssignmentResponse> createMany(CreateTeachingAssignmentsRequest request);
 
+    List<TeachingAssignmentResponse> getAll();
+
+    /** Phân công của tài khoản đang đăng nhập. */
+    List<TeachingAssignmentResponse> getMine();
+
     List<TeachingAssignmentResponse> getByTeacher(Long teacherId);
 
     List<TeachingAssignmentResponse> getByClass(Long classId);

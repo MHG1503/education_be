@@ -20,10 +20,21 @@ public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
 
     boolean existsByCode(String code);
 
+    long countBySchoolClass_Id(Long classId);
+
+    interface ClassStudentCount {
+        Long getClassId();
+        Long getTotal();
+    }
+
+    @Query("SELECT s.schoolClass.id AS classId, COUNT(s) AS total FROM StudentEntity s WHERE s.schoolClass.id IN :classIds GROUP BY s.schoolClass.id")
+    List<ClassStudentCount> countByClassIds(@Param("classIds") List<Long> classIds);
+
     @Query("""
         SELECT s
         FROM StudentEntity s
         WHERE (:classId IS NULL OR s.schoolClass.id = :classId)
+          AND (:unassigned = FALSE OR s.schoolClass IS NULL)
           AND (
                 :keyword IS NULL
                 OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
@@ -36,6 +47,7 @@ public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
     """)
     Page<StudentEntity> search(
             @Param("classId") Long classId,
+            @Param("unassigned") boolean unassigned,
             @Param("gender") String gender,
             @Param("keyword") String keyword,
             Pageable pageable
